@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>Mój Asystent</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--muted:#a9b5c7;--accent:#65d6ad;--line:#29364b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b2d,#080d16);color:#f3f6fb;font:16px system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:22px 16px 40px}h1{font-size:30px;margin:0 0 6px}h2{font-size:19px;margin:0 0 14px}.muted{color:var(--muted);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;color:var(--muted);font-size:14px;margin:12px 0 6px}input{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:#0d1625;color:white;font:inherit}
+button,.btn{display:inline-block;border:0;border-radius:12px;background:var(--accent);color:#06251b;font-weight:700;padding:13px 16px;margin-top:12px;font:inherit;cursor:pointer;text-decoration:none}
+button.secondary{background:#26364d;color:#fff;border:1px solid #3b4b63}.row,.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#0d1625;border:1px solid var(--line);border-radius:13px;padding:13px}.stat b{font-size:22px;display:block;margin-top:4px}
+.notice{border-left:3px solid #e6bd67;padding:10px 12px;background:#282315;border-radius:8px;color:#f4e5bd;font-size:14px}.status{min-height:22px;color:var(--muted);font-size:14px;margin-top:8px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<p class="muted">TWÓJ PANEL</p><h1>Mój Asystent</h1><p class="muted">Nawigacja, skróty i podgląd aktywności.</p>
+<section class="card"><h2>🧭 Nawigacja</h2>
+<label for="destination">Dokąd chcesz dotrzeć?</label><input id="destination" placeholder="Np. Park Śląski, Katowice">
+<button id="route">Wyznacz trasę w Google Maps</button>
+<button id="locate" class="secondary">Sprawdź lokalizację GPS</button><div id="gpsStatus" class="status">Lokalizacja nie została jeszcze sprawdzona.</div></section>
+<section class="card"><h2>❤️ Moja aktywność</h2>
+<div class="notice">Wersja demonstracyjna: dane wpisujesz ręcznie. Ta strona nie odczytuje automatycznie Xiaomi Smart Band 9.</div>
+<div class="row"><div><label for="steps">Kroki</label><input id="steps" type="number" min="0" placeholder="Np. 6500"></div>
+<div><label for="heart">Tętno (uderzeń/min)</label><input id="heart" type="number" min="0" max="250" placeholder="Np. 78"></div>
+<div><label for="sleep">Sen (godziny)</label><input id="sleep" type="number" min="0" max="24" step=".1" placeholder="Np. 8"></div>
+<div><label for="distance">Dystans (km)</label><input id="distance" type="number" min="0" step=".1" placeholder="Np. 4.2"></div></div>
+<button id="save">Zapisz na tym urządzeniu</button><button id="clear" class="secondary">Wyczyść dane</button><div id="saveStatus" class="status">Dane zapisują się lokalnie w tej przeglądarce.</div>
+<div class="stats"><div class="stat"><span class="muted">Kroki</span><b id="showSteps">—</b></div><div class="stat"><span class="muted">Tętno</span><b id="showHeart">—</b></div><div class="stat"><span class="muted">Sen</span><b id="showSleep">—</b></div><div class="stat"><span class="muted">Dystans</span><b id="showDistance">—</b></div></div></section>
+<section class="card"><h2>🔗 Xiaomi Smart Band 9</h2><p class="muted">Automatyczne pobieranie danych wymaga osobnej integracji Android/Health Connect. Sama strona WWW nie ma bezpośredniego dostępu do danych opaski. W Mi Fitness sprawdź ustawienia udostępniania danych lub Health Connect, jeśli ta opcja jest dostępna.</p><a class="btn" href="https://www.mi.com/global/support/" target="_blank" rel="noopener">Pomoc Xiaomi</a></section>
+<p class="muted">Prototyp nie jest urządzeniem medycznym i nie diagnozuje stanu zdrowia.</p>
+</main><script>
+const $=id=>document.getElementById(id);
+$('route').onclick=()=>{let d=$('destination').value.trim();if(!d){$('gpsStatus').textContent='Wpisz miejsce docelowe.';return}window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d)+'&travelmode=walking','_blank')};
+$('locate').onclick=()=>{if(!navigator.geolocation){$('gpsStatus').textContent='Przeglądarka nie obsługuje lokalizacji.';return}$('gpsStatus').textContent='Sprawdzam dostęp do GPS…';navigator.geolocation.getCurrentPosition(p=>$('gpsStatus').textContent='GPS działa. Dokładność około '+Math.round(p.coords.accuracy)+' m.',e=>$('gpsStatus').textContent=e.code===1?'Nie przyznano zgody na lokalizację.':'Nie udało się pobrać lokalizacji.',{enableHighAccuracy:true,timeout:10000,maximumAge:30000})};
+const fields=['steps','heart','sleep','distance'];function render(d){$('showSteps').textContent=d.steps?Number(d.steps).toLocaleString('pl-PL'):'—';$('showHeart').textContent=d.heart?d.heart+' bpm':'—';$('showSleep').textContent=d.sleep?d.sleep+' h':'—';$('showDistance').textContent=d.distance?d.distance+' km':'—'}
+function load(){let d={};try{d=JSON.parse(localStorage.getItem('assistantMetrics')||'{}')}catch{}fields.forEach(k=>$(k).value=d[k]||'');render(d)}
+$('save').onclick=()=>{let d={};fields.forEach(k=>d[k]=$(k).value);localStorage.setItem('assistantMetrics',JSON.stringify(d));render(d);$('saveStatus').textContent='Zapisano na tym urządzeniu.'};
+$('clear').onclick=()=>{localStorage.removeItem('assistantMetrics');fields.forEach(k=>$(k).value='');render({});$('saveStatus').textContent='Wyczyszczono dane.'};load();
+</script></body></html>
